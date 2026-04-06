@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Инвестиционная игра — Эксперимент</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --bg: #f5f5f0;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --accent: #2563eb;
+    --accent-light: #dbeafe;
+    --green: #16a34a;
+    --green-light: #dcfce7;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --border: #e5e5e0;
+    --radius: 12px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+
+  h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  p, li { font-size: 15px; color: var(--text); margin-bottom: 8px; }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .badge-round {
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: var(--accent); }
+
+  .input-group { margin-bottom: 16px; }
+
+  button {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px 28px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+
+  .btn-secondary {
+    background: var(--border);
+    color: var(--text);
+  }
+
+  .portfolio-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+
+  .portfolio-item {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+  }
+  .portfolio-item .value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .portfolio-item .label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .total-value {
+    background: var(--accent-light);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    margin: 16px 0;
+  }
+  .total-value .value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .price-change {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .price-up { background: var(--green-light); color: var(--green); }
+  .price-down { background: var(--red-light); color: var(--red); }
+
+  .signal-box {
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+  .signal-box h3 { color: #92400e; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .slider-row label {
+    min-width: 80px;
+    margin-bottom: 0;
+    font-weight: 600;
+  }
+  .slider-row input[type="number"] {
+    width: 90px;
+    text-align: center;
+    padding: 8px;
+  }
+  .slider-row .units {
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 60px;
+  }
+
+  .error { color: var(--red); font-size: 13px; margin-top: 4px; display: none; }
+  .error.visible { display: block; }
+
+  .result-code {
+    background: #1a1a1a;
+    color: #22d3ee;
+    padding: 16px;
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 12px;
+    word-break: break-all;
+    margin: 12px 0;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .rules-list { padding-left: 20px; margin: 12px 0; }
+  .rules-list li { margin-bottom: 6px; font-size: 14px; }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  .flex-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .round-header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+    color: white;
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    margin-bottom: 16px;
+  }
+  .round-header h1 { color: white; }
+  .round-header p { color: rgba(255,255,255,0.8); }
+
+  .copy-btn {
+    background: #22d3ee;
+    color: #1a1a1a;
+    padding: 10px 20px;
+    font-weight: 600;
+    width: auto;
+    display: inline-block;
+  }
+
+  @media (max-width: 480px) {
+    .portfolio-grid { grid-template-columns: 1fr; }
+    .slider-row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SCREEN: Welcome -->
+  <div id="screen-welcome" class="screen active">
+    <div class="round-header">
+      <h1>Инвестиционная игра</h1>
+      <p>Экспериментальное исследование инвестиционных решений</p>
+    </div>
+    <div class="card">
+      <h2>О чём эта игра?</h2>
+      <p>Вы управляете виртуальным портфелем из денежных средств (cash) и финансовых активов. Ваша задача — распределять средства между активами так, чтобы увеличить итоговую стоимость портфеля.</p>
+      <p>Игра состоит из <strong>4 раундов</strong>. В каждом раунде вы решаете, как распределить портфель, после чего цены активов случайным образом меняются.</p>
+      <div class="divider"></div>
+      <h2>Правила</h2>
+      <ul class="rules-list">
+        <li>Покупка и продажа активов по текущей рыночной цене</li>
+        <li>Нельзя продавать больше, чем есть в портфеле</li>
+        <li>Нельзя покупать на сумму, превышающую доступный cash</li>
+        <li>Шорт-продажи и заёмные средства запрещены</li>
+        <li>Единственный источник прибыли — изменение цен между раундами</li>
+      </ul>
+      <div class="divider"></div>
+      <button class="btn-primary" id="start-btn" type="button">Начать игру</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: Round (dynamic) -->
+  <div id="screen-round" class="screen">
+    <div class="round-header">
+      <div class="flex-between">
+        <h1 id="round-title">Раунд 1</h1>
+        <span class="badge badge-round" id="round-badge">1 / 4</span>
+      </div>
+      <p id="round-subtitle"></p>
+    </div>
+
+    <!-- Signal box (only for round 2 treatment) -->
+    <div id="signal-box" class="signal-box" style="display:none;">
+      <h3>📊 Рекомендация</h3>
+      <p id="signal-text"></p>
+    </div>
+
+    <!-- Asset A/B info (all rounds) -->
+    <div id="asset-ab-info" class="card">
+      <h2>Как изменяются цены активов A и B</h2>
+      <p id="asset-ab-desc"></p>
+    </div>
+
+    <!-- Current portfolio -->
+    <div class="card">
+      <h3>Ваш текущий портфель</h3>
+      <div id="portfolio-display"></div>
+      <div class="total-value">
+        <div class="label">Общая стоимость портфеля</div>
+        <div class="value" id="total-value-display">1000</div>
+      </div>
+    </div>
+
+    <!-- New asset C info (rounds 3-4) -->
+    <div id="new-asset-info" class="card" style="display:none;">
+      <h2 id="asset-c-title">Новый актив C</h2>
+      <p id="asset-c-desc"></p>
+    </div>
+
+    <!-- Decision -->
+    <div class="card">
+      <h3>Ваше решение</h3>
+      <p class="muted">Укажите, сколько единиц каждого актива вы хотите держать. Остаток автоматически пойдёт в cash.</p>
+      <div style="margin-top: 16px;" id="decision-inputs"></div>
+      <div class="total-value" style="background: #f5f5f0;">
+        <div class="label">Остаток в cash после покупки</div>
+        <div class="value" id="remaining-cash" style="color: var(--text);">1000</div>
+      </div>
+      <div id="decision-error" class="error">Cash не может быть отрицательным. Уменьшите количество активов.</div>
+      <button class="btn-primary" id="submit-btn" type="button">Подтвердить решение</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: Round result -->
+  <div id="screen-result" class="screen">
+    <div class="round-header">
+      <h1 id="result-title">Результаты раунда 1</h1>
+      <p>Цены активов изменились</p>
+    </div>
+    <div class="card">
+      <h3>Изменение цен</h3>
+      <div id="price-changes"></div>
+      <div class="divider"></div>
+      <h3>Ваш выбор активов</h3>
+      <div id="your-choice-display"></div>
+      <div class="divider"></div>
+      <h3>Новая стоимость портфеля</h3>
+      <div class="total-value">
+        <div class="value" id="new-total-value">0</div>
+      </div>
+    </div>
+    <button class="btn-primary" id="next-round-btn" type="button">Перейти к следующему раунду</button>
+  </div>
+
+  <!-- SCREEN: Contact info (after game, before sending) -->
+  <div id="screen-contact" class="screen">
+    <div class="round-header" style="background: linear-gradient(135deg, #065f46 0%, #16a34a 100%);">
+      <h1>Игра завершена!</h1>
+      <p>Осталось заполнить контактные данные</p>
+    </div>
+    <div class="card">
+      <h3>Итоговая стоимость вашего портфеля</h3>
+      <div class="total-value" style="background: var(--green-light);">
+        <div class="value" style="color: var(--green);" id="contact-wealth">0</div>
+      </div>
+      <div class="divider"></div>
+      <p style="font-size: 14px; color: var(--muted); background: #f8f8f5; padding: 14px; border-radius: 8px; line-height: 1.6; margin-bottom: 20px;">🔒 Все ответы являются конфиденциальными. Указание фамилии необходимо исключительно для того, чтобы сопоставить ответы анкеты с результатами проектных заданий и оценками по курсу «Финансы». При анализе данные будут использоваться только в обезличенном и обобщённом виде.</p>
+      <div class="input-group">
+        <label>Ваше ФИО</label>
+        <input type="text" id="input-name" placeholder="Иванов Иван Иванович">
+      </div>
+      <div class="input-group">
+        <label>Номер учебной группы</label>
+        <input type="text" id="input-group" placeholder="Например: э301">
+      </div>
+      <div id="contact-error" class="error">Пожалуйста, заполните оба поля</div>
+      <button class="btn-primary" id="contact-btn" type="button">Отправить результаты</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: Final -->
+  <div id="screen-final" class="screen">
+    <div class="round-header" style="background: linear-gradient(135deg, #065f46 0%, #16a34a 100%);">
+      <h1>Игра завершена!</h1>
+      <p>Спасибо за участие в эксперименте</p>
+    </div>
+    <div class="card">
+      <h3>Итоговая стоимость портфеля</h3>
+      <div class="total-value" style="background: var(--green-light);">
+        <div class="value" style="color: var(--green);" id="final-wealth">0</div>
+      </div>
+      <div class="divider"></div>
+      <div id="send-status" style="text-align: center; padding: 16px;">
+        <p style="font-size: 16px;">⏳ Отправка результатов...</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ GAME STATE ============
+const state = {
+  participantName: '',
+  participantGroup: '',
+  
+  // Random assignments
+  endowmentType: 0, // 0 = cash, 1 = portfolio 3A/7B
+  treatmentGroup: 0, // 0 = control, 1 = treatment
+  
+  // Prices
+  priceA: 100,
+  priceB: 100,
+  priceC: 100,
+  
+  // Holdings after each decision
+  cash: 1000,
+  holdA: 0,
+  holdB: 0,
+  holdC: 0,
+  
+  // Round outcomes (which state realized)
+  outcomes: [], // array of {stateAB, stateC}
+  
+  // All decisions log
+  decisions: [],
+  
+  currentRound: 1,
+  totalRounds: 4,
+};
+
+// ============ RANDOM ASSIGNMENT ============
+function randomBinary() {
+  return Math.random() < 0.5 ? 0 : 1;
+}
+
+// ============ START GAME ============
+function startGame() {
+  // Random assignments
+  state.endowmentType = randomBinary();
+  state.treatmentGroup = randomBinary();
+  
+  // Set initial endowment
+  if (state.endowmentType === 0) {
+    state.cash = 1000;
+    state.holdA = 0;
+    state.holdB = 0;
+  } else {
+    state.cash = 0;
+    state.holdA = 3;
+    state.holdB = 7;
+  }
+  
+  showRound(1);
+}
+
+// ============ SHOW ROUND ============
+function showRound(round) {
+  state.currentRound = round;
+  
+  switchScreen('screen-round');
+  
+  document.getElementById('round-title').textContent = `Раунд ${round}`;
+  document.getElementById('round-badge').textContent = `${round} / ${state.totalRounds}`;
+  
+  // Subtitle
+  const subtitles = {
+    1: 'Распределите ваш стартовый портфель между активами',
+    2: 'Перераспределите портфель с учётом новой ситуации',
+    3: 'Появился новый актив C — решите, как распределить средства',
+    4: 'Последний раунд — примите финальное решение'
+  };
+  document.getElementById('round-subtitle').textContent = subtitles[round];
+  
+  // Signal for round 2 treatment
+  const signalBox = document.getElementById('signal-box');
+  if (round === 2 && state.treatmentGroup === 1) {
+    signalBox.style.display = 'block';
+    const expensiveAsset = state.priceA > state.priceB ? 'A' : 'B';
+    const expensivePrice = Math.max(state.priceA, state.priceB);
+    const cheapPrice = Math.min(state.priceA, state.priceB);
+    document.getElementById('signal-text').textContent = 
+      `Рекомендация для агрессивного инвестора с высокой толерантностью к риску: 70% вложить в актив ${expensiveAsset} (текущая цена ${expensivePrice.toFixed(0)}), 30% — в другой актив (текущая цена ${cheapPrice.toFixed(0)}), 0% — в cash.`;
+  } else {
+    signalBox.style.display = 'none';
+  }
+  
+  // Asset A/B price change info (all rounds) — table showing negative correlation
+  const pA = state.priceA;
+  const pB = state.priceB;
+  const abUpA = (pA * 1.3).toFixed(1);
+  const abDownA = (pA * 0.8).toFixed(1);
+  const abUpB = (pB * 1.3).toFixed(1);
+  const abDownB = (pB * 0.8).toFixed(1);
+  document.getElementById('asset-ab-desc').innerHTML = 
+    `<p>Активы A и B — <strong>отрицательно коррелированные</strong> величины: когда один растёт, другой падает. В конце раунда случайно реализуется одно из двух состояний:</p>` +
+    `<table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:14px;">` +
+    `<thead><tr style="border-bottom:2px solid var(--border);">` +
+    `<th style="text-align:left; padding:10px 12px; color:var(--muted); font-weight:600;">Состояние</th>` +
+    `<th style="text-align:center; padding:10px 12px; color:var(--muted); font-weight:600;">Вероятность</th>` +
+    `<th style="text-align:center; padding:10px 12px; color:var(--muted); font-weight:600;">Актив A</th>` +
+    `<th style="text-align:center; padding:10px 12px; color:var(--muted); font-weight:600;">Актив B</th>` +
+    `</tr></thead><tbody>` +
+    `<tr style="border-bottom:1px solid var(--border);">` +
+    `<td style="padding:10px 12px;">1</td>` +
+    `<td style="text-align:center; padding:10px 12px;">50%</td>` +
+    `<td style="text-align:center; padding:10px 12px;"><span class="price-change price-up">+30%</span> → ${abUpA}</td>` +
+    `<td style="text-align:center; padding:10px 12px;"><span class="price-change price-down">−20%</span> → ${abDownB}</td>` +
+    `</tr>` +
+    `<tr>` +
+    `<td style="padding:10px 12px;">2</td>` +
+    `<td style="text-align:center; padding:10px 12px;">50%</td>` +
+    `<td style="text-align:center; padding:10px 12px;"><span class="price-change price-down">−20%</span> → ${abDownA}</td>` +
+    `<td style="text-align:center; padding:10px 12px;"><span class="price-change price-up">+30%</span> → ${abUpB}</td>` +
+    `</tr></tbody></table>` +
+    `<p class="muted">Ожидаемая доходность каждого актива: 0,5 × (+30%) + 0,5 × (−20%) = <strong>+5%</strong></p>`;
+  
+  // New asset C info
+  const newAssetInfo = document.getElementById('new-asset-info');
+  if (round === 3) {
+    const pC = state.priceC;
+    newAssetInfo.style.display = 'block';
+    document.getElementById('asset-c-title').textContent = '🆕 Новый актив C';
+    document.getElementById('asset-c-desc').innerHTML = 
+      `<p>В этом раунде появляется новый актив <strong>C</strong> по цене <strong>${pC.toFixed(0)}</strong>. ` +
+      `Изменение цены C <strong>не зависит</strong> от того, что происходит с A и B.</p>` +
+      `<table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:14px;">` +
+      `<thead><tr style="border-bottom:2px solid var(--border);">` +
+      `<th style="text-align:left; padding:10px 12px; color:var(--muted); font-weight:600;">Состояние</th>` +
+      `<th style="text-align:center; padding:10px 12px; color:var(--muted); font-weight:600;">Вероятность</th>` +
+      `<th style="text-align:center; padding:10px 12px; color:var(--muted); font-weight:600;">Актив C</th>` +
+      `</tr></thead><tbody>` +
+      `<tr style="border-bottom:1px solid var(--border);">` +
+      `<td style="padding:10px 12px;">1</td>` +
+      `<td style="text-align:center; padding:10px 12px;">50%</td>` +
+      `<td style="text-align:center; padding:10px 12px;"><span class="price-change price-up">+40%</span> → ${(pC * 1.4).toFixed(1)}</td>` +
+      `</tr><tr>` +
+      `<td style="padding:10px 12px;">2</td>` +
+      `<td style="text-align:center; padding:10px 12px;">50%</td>` +
+      `<td style="text-align:center; padding:10px 12px;"><span class="price-change price-down">−10%</span> → ${(pC * 0.9).toFixed(1)}</td>` +
+      `</tr></tbody></table>` +
+      `<p class="muted">Ожидаемая доходность C: 0,5 × (+40%) + 0,5 × (−10%) = <strong>+15%</strong> (выше, чем у A и B)</p>`;
+  } else if (round === 4) {
+    const pC = state.priceC;
+    newAssetInfo.style.display = 'block';
+    document.getElementById('asset-c-title').textContent = 'Актив C — изменение условий';
+    document.getElementById('asset-c-desc').innerHTML = 
+      `<p>В этом раунде условия актива C изменились. Изменение цены C по-прежнему <strong>не зависит</strong> от A и B.</p>` +
+      `<table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:14px;">` +
+      `<thead><tr style="border-bottom:2px solid var(--border);">` +
+      `<th style="text-align:left; padding:10px 12px; color:var(--muted); font-weight:600;">Состояние</th>` +
+      `<th style="text-align:center; padding:10px 12px; color:var(--muted); font-weight:600;">Вероятность</th>` +
+      `<th style="text-align:center; padding:10px 12px; color:var(--muted); font-weight:600;">Актив C</th>` +
+      `</tr></thead><tbody>` +
+      `<tr style="border-bottom:1px solid var(--border);">` +
+      `<td style="padding:10px 12px;">1</td>` +
+      `<td style="text-align:center; padding:10px 12px;">50%</td>` +
+      `<td style="text-align:center; padding:10px 12px;"><span class="price-change price-up">+35%</span> → ${(pC * 1.35).toFixed(1)}</td>` +
+      `</tr><tr>` +
+      `<td style="padding:10px 12px;">2</td>` +
+      `<td style="text-align:center; padding:10px 12px;">50%</td>` +
+      `<td style="text-align:center; padding:10px 12px;"><span class="price-change price-down">−15%</span> → ${(pC * 0.85).toFixed(1)}</td>` +
+      `</tr></tbody></table>` +
+      `<p class="muted">Ожидаемая доходность C: 0,5 × (+35%) + 0,5 × (−15%) = <strong>+10%</strong> (по-прежнему выше A и B, но ниже, чем в прошлом раунде)</p>`;
+  } else {
+    newAssetInfo.style.display = 'none';
+  }
+  
+  // Portfolio display
+  renderPortfolioDisplay();
+  
+  // Decision inputs
+  renderDecisionInputs();
+  
+  updateRemainingCash();
+}
+
+// ============ RENDER PORTFOLIO ============
+function renderPortfolioDisplay() {
+  const round = state.currentRound;
+  const hasC = round >= 3;
+  
+  let html = '<div class="portfolio-grid">';
+  html += `<div class="portfolio-item"><div class="value">${state.cash.toFixed(1)}</div><div class="label">Cash</div></div>`;
+  html += `<div class="portfolio-item"><div class="value">${state.holdA}</div><div class="label">Актив A (цена: ${state.priceA.toFixed(1)})</div></div>`;
+  html += `<div class="portfolio-item"><div class="value">${state.holdB}</div><div class="label">Актив B (цена: ${state.priceB.toFixed(1)})</div></div>`;
+  if (hasC) {
+    html += `<div class="portfolio-item"><div class="value">${state.holdC}</div><div class="label">Актив C (цена: ${state.priceC.toFixed(1)})</div></div>`;
+  }
+  html += '</div>';
+  
+  document.getElementById('portfolio-display').innerHTML = html;
+  
+  const totalValue = state.cash + state.holdA * state.priceA + state.holdB * state.priceB + (hasC ? state.holdC * state.priceC : 0);
+  document.getElementById('total-value-display').textContent = totalValue.toFixed(1);
+}
+
+// ============ RENDER DECISION INPUTS ============
+function renderDecisionInputs() {
+  const round = state.currentRound;
+  const hasC = round >= 3;
+  
+  let html = '';
+  
+  html += `<div class="slider-row">
+    <label>Актив A:</label>
+    <input type="number" id="dec-a" min="0" step="1" value="${state.holdA}" oninput="updateRemainingCash()">
+    <span class="units">ед. × ${state.priceA.toFixed(1)}</span>
+  </div>`;
+  
+  html += `<div class="slider-row">
+    <label>Актив B:</label>
+    <input type="number" id="dec-b" min="0" step="1" value="${state.holdB}" oninput="updateRemainingCash()">
+    <span class="units">ед. × ${state.priceB.toFixed(1)}</span>
+  </div>`;
+  
+  if (hasC) {
+    html += `<div class="slider-row">
+      <label>Актив C:</label>
+      <input type="number" id="dec-c" min="0" step="1" value="${state.holdC}" oninput="updateRemainingCash()">
+      <span class="units">ед. × ${state.priceC.toFixed(1)}</span>
+    </div>`;
+  }
+  
+  document.getElementById('decision-inputs').innerHTML = html;
+}
+
+// ============ UPDATE REMAINING CASH ============
+function updateRemainingCash() {
+  const round = state.currentRound;
+  const hasC = round >= 3;
+  
+  const decA = parseInt(document.getElementById('dec-a').value) || 0;
+  const decB = parseInt(document.getElementById('dec-b').value) || 0;
+  const decC = hasC ? (parseInt(document.getElementById('dec-c').value) || 0) : 0;
+  
+  const totalPortfolioValue = state.cash + state.holdA * state.priceA + state.holdB * state.priceB + (hasC ? state.holdC * state.priceC : 0);
+  const spent = decA * state.priceA + decB * state.priceB + decC * state.priceC;
+  const remaining = totalPortfolioValue - spent;
+  
+  const el = document.getElementById('remaining-cash');
+  el.textContent = remaining.toFixed(1);
+  el.style.color = remaining < -0.01 ? 'var(--red)' : 'var(--text)';
+  
+  const errEl = document.getElementById('decision-error');
+  if (remaining < -0.01) {
+    errEl.classList.add('visible');
+  } else {
+    errEl.classList.remove('visible');
+  }
+}
+
+// ============ SUBMIT DECISION ============
+function submitDecision() {
+  const round = state.currentRound;
+  const hasC = round >= 3;
+  
+  const decA = parseInt(document.getElementById('dec-a').value) || 0;
+  const decB = parseInt(document.getElementById('dec-b').value) || 0;
+  const decC = hasC ? (parseInt(document.getElementById('dec-c').value) || 0) : 0;
+  
+  if (decA < 0 || decB < 0 || decC < 0) {
+    alert('Количество активов не может быть отрицательным.');
+    return;
+  }
+  
+  const totalPortfolioValue = state.cash + state.holdA * state.priceA + state.holdB * state.priceB + (hasC ? state.holdC * state.priceC : 0);
+  const spent = decA * state.priceA + decB * state.priceB + decC * state.priceC;
+  const remaining = totalPortfolioValue - spent;
+  
+  if (remaining < -0.01) {
+    document.getElementById('decision-error').classList.add('visible');
+    return;
+  }
+  
+  // Save decision
+  state.holdA = decA;
+  state.holdB = decB;
+  state.holdC = decC;
+  state.cash = remaining;
+  
+  // Log decision
+  const decision = {
+    round: round,
+    holdA: decA,
+    holdB: decB,
+    holdC: decC,
+    cash: remaining,
+    priceA_before: state.priceA,
+    priceB_before: state.priceB,
+    priceC_before: state.priceC,
+    wA: (decA * state.priceA) / totalPortfolioValue,
+    wB: (decB * state.priceB) / totalPortfolioValue,
+    wC: hasC ? (decC * state.priceC) / totalPortfolioValue : 0,
+    wCash: remaining / totalPortfolioValue,
+  };
+  
+  // Now resolve prices
+  const outcomeAB = randomBinary(); // 0 = A up B down, 1 = A down B up
+  let outcomeC = -1;
+  
+  let newPriceA, newPriceB, newPriceC;
+  
+  if (outcomeAB === 0) {
+    newPriceA = state.priceA * 1.3;
+    newPriceB = state.priceB * 0.8;
+  } else {
+    newPriceA = state.priceA * 0.8;
+    newPriceB = state.priceB * 1.3;
+  }
+  
+  newPriceC = state.priceC;
+  if (round >= 3) {
+    outcomeC = randomBinary();
+    if (round === 3) {
+      newPriceC = outcomeC === 0 ? state.priceC * 1.4 : state.priceC * 0.9;
+    } else if (round === 4) {
+      newPriceC = outcomeC === 0 ? state.priceC * 1.35 : state.priceC * 0.85;
+    }
+  }
+  
+  decision.outcomeAB = outcomeAB;
+  decision.outcomeC = outcomeC;
+  decision.priceA_after = newPriceA;
+  decision.priceB_after = newPriceB;
+  decision.priceC_after = newPriceC;
+  decision.portfolioValue_after = state.cash + state.holdA * newPriceA + state.holdB * newPriceB + state.holdC * newPriceC;
+  
+  state.decisions.push(decision);
+  state.outcomes.push({ outcomeAB, outcomeC });
+  
+  // Show result
+  showResult(decision, newPriceA, newPriceB, newPriceC);
+}
+
+// ============ SHOW RESULT ============
+function showResult(decision, newPriceA, newPriceB, newPriceC) {
+  const round = state.currentRound;
+  const hasC = round >= 3;
+  
+  switchScreen('screen-result');
+  
+  document.getElementById('result-title').textContent = `Результаты раунда ${round}`;
+  
+  // Price changes
+  let changesHtml = '<div class="portfolio-grid">';
+  
+  const changeA = ((newPriceA / state.priceA) - 1) * 100;
+  const changeB = ((newPriceB / state.priceB) - 1) * 100;
+  
+  changesHtml += `<div class="portfolio-item">
+    <div class="value">${newPriceA.toFixed(1)}</div>
+    <div class="label">Актив A</div>
+    <span class="price-change ${changeA > 0 ? 'price-up' : 'price-down'}">${changeA > 0 ? '+' : ''}${changeA.toFixed(0)}%</span>
+  </div>`;
+  
+  changesHtml += `<div class="portfolio-item">
+    <div class="value">${newPriceB.toFixed(1)}</div>
+    <div class="label">Актив B</div>
+    <span class="price-change ${changeB > 0 ? 'price-up' : 'price-down'}">${changeB > 0 ? '+' : ''}${changeB.toFixed(0)}%</span>
+  </div>`;
+  
+  if (hasC) {
+    const changeC = ((newPriceC / state.priceC) - 1) * 100;
+    changesHtml += `<div class="portfolio-item">
+      <div class="value">${newPriceC.toFixed(1)}</div>
+      <div class="label">Актив C</div>
+      <span class="price-change ${changeC > 0 ? 'price-up' : 'price-down'}">${changeC > 0 ? '+' : ''}${changeC.toFixed(0)}%</span>
+    </div>`;
+  }
+  
+  changesHtml += '</div>';
+  document.getElementById('price-changes').innerHTML = changesHtml;
+  
+  // Your choice
+  let choiceHtml = '<div class="portfolio-grid">';
+  choiceHtml += `<div class="portfolio-item"><div class="value">${state.cash.toFixed(1)}</div><div class="label">Cash</div></div>`;
+  choiceHtml += `<div class="portfolio-item"><div class="value">${state.holdA} ед.</div><div class="label">Актив A</div></div>`;
+  choiceHtml += `<div class="portfolio-item"><div class="value">${state.holdB} ед.</div><div class="label">Актив B</div></div>`;
+  if (hasC) {
+    choiceHtml += `<div class="portfolio-item"><div class="value">${state.holdC} ед.</div><div class="label">Актив C</div></div>`;
+  }
+  choiceHtml += '</div>';
+  document.getElementById('your-choice-display').innerHTML = choiceHtml;
+  
+  // New total
+  const newTotal = state.cash + state.holdA * newPriceA + state.holdB * newPriceB + (hasC ? state.holdC * newPriceC : 0);
+  document.getElementById('new-total-value').textContent = newTotal.toFixed(1);
+  
+  // Update state prices
+  state.priceA = newPriceA;
+  state.priceB = newPriceB;
+  state.priceC = newPriceC;
+  
+  // Button text
+  if (round >= state.totalRounds) {
+    document.getElementById('next-round-btn').textContent = 'Посмотреть итоги';
+  } else {
+    document.getElementById('next-round-btn').textContent = `Перейти к раунду ${round + 1}`;
+  }
+}
+
+// ============ NEXT ROUND ============
+function nextRound() {
+  if (state.currentRound >= state.totalRounds) {
+    showFinal();
+  } else {
+    // For round 3: introduce C
+    if (state.currentRound === 2) {
+      state.priceC = 100;
+      state.holdC = 0;
+    }
+    showRound(state.currentRound + 1);
+  }
+}
+
+// ============ GOOGLE SHEETS URL ============
+// ⚠️ ВСТАВЬТЕ СЮДА URL ВАШЕГО GOOGLE APPS SCRIPT
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzwSknFBf6Qq1FndHNtSHjdTSgExRnjSdQzCtTle7cbjTtrMFBCTilsHhJNPU_34gtF/exec';
+
+// ============ SHOW FINAL ============
+function showFinal() {
+  // Show contact form first
+  switchScreen('screen-contact');
+  
+  const finalWealth = state.cash + state.holdA * state.priceA + state.holdB * state.priceB + state.holdC * state.priceC;
+  document.getElementById('contact-wealth').textContent = finalWealth.toFixed(1);
+}
+
+// ============ SUBMIT CONTACT & SEND ============
+function submitContact() {
+  const name = document.getElementById('input-name').value.trim();
+  const group = document.getElementById('input-group').value.trim();
+  
+  if (!name || !group) {
+    document.getElementById('contact-error').classList.add('visible');
+    return;
+  }
+  
+  state.participantName = name;
+  state.participantGroup = group;
+  
+  // Now show final screen and send data
+  switchScreen('screen-final');
+  
+  const finalWealth = state.cash + state.holdA * state.priceA + state.holdB * state.priceB + state.holdC * state.priceC;
+  document.getElementById('final-wealth').textContent = finalWealth.toFixed(1);
+  
+  // Generate result data
+  const result = {
+    name: state.participantName,
+    group: state.participantGroup,
+    endowment: state.endowmentType === 0 ? 'cash' : '3A_7B',
+    treatment: state.treatmentGroup === 0 ? 'control' : 'treatment',
+    finalWealth: parseFloat(finalWealth.toFixed(2)),
+    rounds: state.decisions.map(d => ({
+      r: d.round,
+      hA: d.holdA,
+      hB: d.holdB,
+      hC: d.holdC,
+      cash: parseFloat(d.cash.toFixed(2)),
+      wA: parseFloat(d.wA.toFixed(4)),
+      wB: parseFloat(d.wB.toFixed(4)),
+      wC: parseFloat(d.wC.toFixed(4)),
+      pA0: parseFloat(d.priceA_before.toFixed(2)),
+      pB0: parseFloat(d.priceB_before.toFixed(2)),
+      pC0: parseFloat(d.priceC_before.toFixed(2)),
+      pA1: parseFloat(d.priceA_after.toFixed(2)),
+      pB1: parseFloat(d.priceB_after.toFixed(2)),
+      pC1: parseFloat(d.priceC_after.toFixed(2)),
+      outAB: d.outcomeAB,
+      outC: d.outcomeC,
+      val: parseFloat(d.portfolioValue_after.toFixed(2)),
+    }))
+  };
+  
+  // Auto-send to Google Sheets
+  sendToGoogleSheets(result);
+}
+
+// ============ SEND TO GOOGLE SHEETS ============
+function sendToGoogleSheets(result) {
+  const statusEl = document.getElementById('send-status');
+  
+  fetch(GOOGLE_SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(result)
+  })
+  .then(() => {
+    statusEl.innerHTML = '<p style="font-size: 18px; color: var(--green);">✅ Результаты успешно отправлены!</p>' +
+      '<p class="muted" style="margin-top: 8px;">Вы можете закрыть эту страницу. Спасибо за участие!</p>';
+  })
+  .catch((err) => {
+    statusEl.innerHTML = '<p style="font-size: 16px; color: var(--red);">❌ Не удалось отправить автоматически</p>' +
+      '<p class="muted" style="margin-top: 8px;">Скопируйте код ниже и отправьте его организатору вручную:</p>' +
+      '<div class="result-code" id="fallback-code">' + JSON.stringify(result) + '</div>' +
+      '<button class="copy-btn" id="fallback-copy-btn" type="button" style="margin-top: 8px;">📋 Скопировать</button>' +
+      '<p id="fallback-copy-status" class="muted" style="margin-top: 4px;"></p>';
+    
+    // Attach fallback copy handler
+    setTimeout(() => {
+      const btn = document.getElementById('fallback-copy-btn');
+      if (btn) {
+        btn.addEventListener('click', function() {
+          const code = document.getElementById('fallback-code').textContent;
+          navigator.clipboard.writeText(code).then(() => {
+            document.getElementById('fallback-copy-status').textContent = '✅ Скопировано!';
+          }).catch(() => {
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            document.getElementById('fallback-copy-status').textContent = '✅ Скопировано!';
+          });
+        });
+      }
+    }, 100);
+  });
+}
+
+// ============ SCREEN SWITCHING ============
+function switchScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ============ INIT: привязка кнопок после загрузки страницы ============
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('start-btn').addEventListener('click', function() {
+    try { startGame(); } catch(e) { alert('Ошибка: ' + e.message); }
+  });
+  document.getElementById('submit-btn').addEventListener('click', function() {
+    try { submitDecision(); } catch(e) { alert('Ошибка: ' + e.message); }
+  });
+  document.getElementById('next-round-btn').addEventListener('click', function() {
+    try { nextRound(); } catch(e) { alert('Ошибка: ' + e.message); }
+  });
+  document.getElementById('contact-btn').addEventListener('click', function() {
+    try { submitContact(); } catch(e) { alert('Ошибка: ' + e.message); }
+  });
+});
+</script>
+
+</body>
+</html>
